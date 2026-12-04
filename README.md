@@ -1,16 +1,23 @@
-# ilauncher
+# iLauncher
 
-A new Flutter project.
+Tela inicial para Android inspirada no iOS 17 e 18. Os aplicativos e seus
+ícones vêm do próprio aparelho.
 
-## Getting Started
+Deslize entre as páginas de aplicativos ou toque em **Buscar** para localizar
+um app pelo nome. Mantenha um ícone pressionado para abrir as informações do app
+no Android. Em **Ajustes**, você pode trocar o tema e escolher o papel de parede
+do iLauncher entre as opções inclusas ou uma foto da galeria.
 
-This project is a starting point for a Flutter application.
+Para usar o iLauncher como tela inicial padrão, abra **Ajustes → Launcher
+padrão** e selecione **iLauncher** na tela do Android.
 
-A few resources to get you started if this is your first Flutter project:
+## Desenvolvimento
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Com Flutter e o Android SDK configurados:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+flutter pub get
+flutter run
+flutter analyze
+flutter test
+```
