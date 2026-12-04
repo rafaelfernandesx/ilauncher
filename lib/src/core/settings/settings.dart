@@ -5,7 +5,7 @@ import '../services/persist_service.dart';
 import 'state_manager/brightness_sm.dart';
 
 class Settings {
-  static const String _defaultWallPaper = 'assets/images/bg/bg3.jpeg';
+  static const String _defaultWallPaper = 'assets/images/bg/bg2.jpg';
   static String? _wallpaperPath;
   static final BrightnessSM _brightness = BrightnessSM(Brightness.light);
 

@@ -1,4 +1,3 @@
-import 'package:installed_apps/app_info.dart';
 import 'package:installed_apps/installed_apps.dart';
 
 class AppService {
@@ -6,11 +5,11 @@ class AppService {
 
   static Future<void> init() async {
     final List<AppInfo> apps = await InstalledApps.getInstalledApps(
-      true,
-      true,
+      excludeSystemApps: true,
+      excludeNonLaunchableApps: true,
       // onlyAppsWithLaunchIntent: true,
       // includeSystemApps: true,
-      // includeAppIcons: true,
+      withIcon: true,
     );
     _apps = apps;
   }
