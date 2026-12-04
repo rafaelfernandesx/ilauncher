@@ -1,6 +1,7 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:installed_apps/app_info.dart';
+
+import 'app_icon_image.dart';
 
 /// Ícone de aplicativo no formato arredondado do iOS.
 ///
@@ -11,22 +12,31 @@ class AppIconTile extends StatelessWidget {
   const AppIconTile({
     super.key,
     required this.size,
-    this.icon,
-    this.name = '',
+    this.app,
     this.child,
   }) : assert(
-          child == null || icon == null,
-          'Informe bytes do ícone ou um filho, não os dois.',
+          child == null || app == null,
+          'Informe um aplicativo ou um filho, não os dois.',
         );
 
   final double size;
-  final Uint8List? icon;
-  final String name;
+  final AppInfo? app;
   final Widget? child;
 
   @override
   Widget build(BuildContext context) {
     final BorderRadius borderRadius = BorderRadius.circular(size * 0.225);
+    final bytes = app?.icon;
+    final ImageProvider? image = bytes != null
+        ? MemoryImage(bytes)
+        : app == null
+            ? null
+            : AppIconImage(
+                app!,
+                (60 * MediaQuery.devicePixelRatioOf(context))
+                    .round()
+                    .clamp(64, 192),
+              );
 
     return Container(
       width: size,
@@ -44,14 +54,15 @@ class AppIconTile extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: icon != null
-            ? Image.memory(
-                icon!,
+        child: image != null
+            ? Image(
+                image: image,
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
-                filterQuality: FilterQuality.medium,
-                gaplessPlayback: true,
+                filterQuality: FilterQuality.low,
+                frameBuilder: (_, child, frame, sync) =>
+                    sync || frame != null ? child : _fallback(),
                 errorBuilder: (context, error, stackTrace) => _fallback(),
               )
             : child ?? _fallback(),
@@ -60,7 +71,7 @@ class AppIconTile extends StatelessWidget {
   }
 
   Widget _fallback() {
-    final String trimmed = name.trim();
+    final String trimmed = app?.name.trim() ?? '';
     final String initial =
         trimmed.isEmpty ? '?' : trimmed.substring(0, 1).toUpperCase();
     final int seed = trimmed.codeUnits.fold<int>(0, (sum, unit) => sum + unit);

@@ -30,8 +30,7 @@ class AppMenu extends StatelessWidget {
       onLongPress: onLongPress,
       icon: AppIconTile(
         size: iconSize,
-        icon: app.icon,
-        name: app.name,
+        app: app,
       ),
     );
   }

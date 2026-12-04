@@ -47,7 +47,13 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final _pages = PageController();
   final _viewportKey = GlobalKey();
-  int _currentPage = 0;
+  final _pageIndex = ValueNotifier(0);
+  int get _currentPage => _pageIndex.value;
+  (List<AppInfo>, HomeIconOrder?)? _layoutKey;
+  late HomeIconOrder _visibleOrder;
+  late Map<String, AppInfo> _catalog;
+  (List<String>, int, bool)? _packingKey;
+  late List<List<HomeGridCell>> _packedPages;
   int _pageCount = 1;
   int _gridPageCount = 1;
   int? _dragOrigin;
@@ -61,8 +67,18 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _edgeTimer?.cancel();
+    _pageIndex.dispose();
     _pages.dispose();
     super.dispose();
+  }
+
+  void _didChangePage(int page) {
+    final previous = _currentPage;
+    if (previous == page) return;
+    _pageIndex.value = page;
+    if (!_editing && (page == _gridPageCount || previous == _gridPageCount)) {
+      setState(() {});
+    }
   }
 
   Future<void> _openSearch() async {
@@ -364,8 +380,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildLayout(List<AppInfo> apps) {
-    final catalog = {for (final app in apps) app.packageName: app};
-    final order = HomeIconOrder.resolve(apps, HomeOrderStore.current);
+    final layoutKey = (apps, HomeOrderStore.current);
+    if (_layoutKey != layoutKey) {
+      _layoutKey = layoutKey;
+      _catalog = {for (final app in apps) app.packageName: app};
+      _visibleOrder = HomeIconOrder.resolve(apps, layoutKey.$2);
+    }
+    final catalog = _catalog;
+    final order = _visibleOrder;
     final inLibrary = !_editing && _currentPage == _gridPageCount;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -496,8 +518,13 @@ class _HomePageState extends State<HomePage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final metrics = HomeMetrics.gridMetrics(constraints.biggest);
-          final pages =
-              layoutHomePages(order.grid, metrics, showEmptySlots: _editing);
+          final packingKey = (order.grid, metrics.rows, _editing);
+          if (_packingKey != packingKey) {
+            _packingKey = packingKey;
+            _packedPages =
+                layoutHomePages(order.grid, metrics, showEmptySlots: _editing);
+          }
+          final pages = _packedPages;
           final previousPage = _currentPage;
           final wasInLibrary =
               previousPage == _gridPageCount && _pageCount > _gridPageCount;
@@ -515,7 +542,7 @@ class _HomePageState extends State<HomePage> {
                   _currentPage == previousPage) {
                 final target = currentPage.clamp(0, _pageCount - 1);
                 _pages.jumpToPage(target);
-                setState(() => _currentPage = target);
+                _didChangePage(target);
               }
             });
           }
@@ -560,8 +587,7 @@ class _HomePageState extends State<HomePage> {
                         parent: const ClampingScrollPhysics(),
                       ),
                       itemCount: _pageCount,
-                      onPageChanged: (page) =>
-                          setState(() => _currentPage = page),
+                      onPageChanged: _didChangePage,
                       itemBuilder: (context, page) {
                         if (page == pages.length) {
                           return AppLibrary(
@@ -591,11 +617,14 @@ class _HomePageState extends State<HomePage> {
                 child: _pageCount > 1
                     ? SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
-                        child: HomePageIndicator(
-                          count: _pageCount,
-                          current: currentPage,
-                          onSelected: _goToPage,
-                          libraryLast: !_editing,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _pageIndex,
+                          builder: (context, page, _) => HomePageIndicator(
+                            count: _pageCount,
+                            current: page.clamp(0, _pageCount - 1),
+                            onSelected: _goToPage,
+                            libraryLast: !_editing,
+                          ),
                         ),
                       )
                     : null,
@@ -700,8 +729,7 @@ class _HomePageState extends State<HomePage> {
                           height: kind != null ? iconSize * 2 : iconSize + 22,
                           child: tile,
                         )
-                      : AppIconTile(
-                          size: iconSize * 1.1, icon: app.icon, name: app.name),
+                      : AppIconTile(size: iconSize * 1.1, app: app),
                   childWhenDragging: Opacity(opacity: 0.24, child: tile),
                   child: tile,
                 ),

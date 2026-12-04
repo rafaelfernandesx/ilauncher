@@ -70,8 +70,7 @@ Future<({AppInfo app, bool remove})?> showAppCollection(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  AppIconTile(
-                                      size: 47, icon: app.icon, name: app.name),
+                                  AppIconTile(size: 47, app: app),
                                   const SizedBox(height: 5),
                                   Text(
                                     app.name,
@@ -96,8 +95,7 @@ Future<({AppInfo app, bool remove})?> showAppCollection(
                             final app = apps[index];
                             return CupertinoListTile(
                               leadingSize: 38,
-                              leading: AppIconTile(
-                                  size: 38, icon: app.icon, name: app.name),
+                              leading: AppIconTile(size: 38, app: app),
                               title: Text(app.name),
                               onTap: () => Navigator.pop(
                                   context, (app: app, remove: false)),
@@ -163,7 +161,7 @@ class HomeFolderTile extends StatelessWidget {
           runSpacing: size * 0.067,
           children: [
             for (final app in apps.take(9))
-              AppIconTile(size: iconSize, icon: app.icon, name: app.name),
+              AppIconTile(size: iconSize, app: app),
           ],
         ),
       ),

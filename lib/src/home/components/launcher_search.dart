@@ -1,9 +1,8 @@
-import 'dart:ui';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:installed_apps/installed_apps.dart';
 
+import '../../core/settings/settings.dart';
 import '../../settings/settings_routes.dart';
 import 'app_icon_tile.dart';
 
@@ -13,9 +12,8 @@ Future<void> showLauncherSearch(
 }) async {
   final selection = await Navigator.of(context).push<_SearchEntry>(
     PageRouteBuilder(
-      opaque: false,
-      transitionDuration: const Duration(milliseconds: 220),
-      reverseTransitionDuration: const Duration(milliseconds: 180),
+      transitionDuration: const Duration(milliseconds: 150),
+      reverseTransitionDuration: const Duration(milliseconds: 140),
       pageBuilder: (_, __, ___) => _LauncherSearch(apps: apps),
       transitionsBuilder: (_, animation, __, child) =>
           FadeTransition(opacity: animation, child: child),
@@ -54,8 +52,9 @@ class _LauncherSearchState extends State<_LauncherSearch> {
 
   @override
   Widget build(BuildContext context) {
-    final terms = _normalize(_query).trim().split(RegExp(r'\s+'));
-    final results = _query.trim().isEmpty
+    final query = _normalize(_query).trim();
+    final terms = query.split(_whitespace);
+    final results = query.isEmpty
         ? _entries.take(8).toList()
         : _entries
             .where((entry) => terms.every(entry.keywords.contains))
@@ -68,10 +67,7 @@ class _LauncherSearchState extends State<_LauncherSearch> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: const ColoredBox(color: Color(0xB8262530)),
-            ),
+            const _SearchBackground(),
             CupertinoPageScaffold(
               backgroundColor: CupertinoColors.transparent,
               child: SafeArea(
@@ -130,48 +126,71 @@ class _LauncherSearchState extends State<_LauncherSearch> {
                           )
                         else
                           Expanded(
-                            child: ListView(
+                            child: CustomScrollView(
                               keyboardDismissBehavior:
                                   ScrollViewKeyboardDismissBehavior.onDrag,
-                              padding: const EdgeInsets.only(bottom: 12),
-                              children: [
-                                CupertinoListSection.insetGrouped(
-                                  header: Text(
-                                    _query.trim().isEmpty
-                                        ? 'Sugestões'
-                                        : 'Aplicativos',
+                              slivers: [
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        20, 12, 20, 6),
+                                    child: Text(
+                                      query.isEmpty
+                                          ? 'Sugestões'
+                                          : 'Aplicativos',
+                                      style: const TextStyle(
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.w600),
+                                    ),
                                   ),
-                                  backgroundColor: CupertinoColors.transparent,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xB535343F),
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  children: [
-                                    for (final entry in results)
-                                      CupertinoListTile(
-                                        leadingSize: 35,
-                                        leading: AppIconTile(
-                                          size: 34,
-                                          icon: entry.app?.icon,
-                                          name: entry.label,
-                                          child: entry.app == null
-                                              ? const ColoredBox(
-                                                  color: Color(0xFF85858D),
-                                                  child: Icon(
-                                                    CupertinoIcons.gear_solid,
-                                                    color:
-                                                        CupertinoColors.white,
-                                                    size: 22,
-                                                  ),
-                                                )
-                                              : null,
+                                ),
+                                SliverPadding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                                  sliver: SliverList.builder(
+                                    itemCount: results.length,
+                                    itemBuilder: (context, index) {
+                                      final entry = results[index];
+                                      return DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xB535343F),
+                                          borderRadius: BorderRadius.vertical(
+                                            top: Radius.circular(
+                                                index == 0 ? 16 : 0),
+                                            bottom: Radius.circular(
+                                                index == results.length - 1
+                                                    ? 16
+                                                    : 0),
+                                          ),
                                         ),
-                                        title: Text(entry.label),
-                                        trailing:
-                                            const CupertinoListTileChevron(),
-                                        onTap: () => _select(entry),
-                                      ),
-                                  ],
+                                        child: CupertinoListTile(
+                                          key: ValueKey(
+                                              entry.app?.packageName ??
+                                                  'settings'),
+                                          leadingSize: 35,
+                                          leading: AppIconTile(
+                                            size: 34,
+                                            app: entry.app,
+                                            child: entry.app == null
+                                                ? const ColoredBox(
+                                                    color: Color(0xFF85858D),
+                                                    child: Icon(
+                                                      CupertinoIcons.gear_solid,
+                                                      color:
+                                                          CupertinoColors.white,
+                                                      size: 22,
+                                                    ),
+                                                  )
+                                                : null,
+                                          ),
+                                          title: Text(entry.label),
+                                          trailing:
+                                              const CupertinoListTileChevron(),
+                                          onTap: () => _select(entry),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
                               ],
                             ),
@@ -189,6 +208,37 @@ class _LauncherSearchState extends State<_LauncherSearch> {
   }
 }
 
+class _SearchBackground extends StatelessWidget {
+  const _SearchBackground();
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: ValueListenableBuilder<ImageProvider<Object>>(
+          valueListenable: Settings.wallpaper,
+          builder: (context, image, _) => Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: Color(0xFF262530)),
+              // A tiny wallpaper thumbnail gives Spotlight a soft backdrop
+              // without sampling and blurring the entire screen on every frame.
+              Image(
+                image: ResizeImage(
+                  image,
+                  width: 36,
+                  height: 48,
+                  policy: ResizeImagePolicy.fit,
+                ),
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.low,
+                errorBuilder: (_, __, ___) => const SizedBox.expand(),
+              ),
+              const ColoredBox(color: Color(0xB8262530)),
+            ],
+          ),
+        ),
+      );
+}
+
 class _SearchEntry {
   _SearchEntry([this.app]);
 
@@ -199,21 +249,23 @@ class _SearchEntry {
   );
 }
 
-String _normalize(String text) {
-  const accentGroups = {
-    'a': 'àáâãäå',
-    'c': 'ç',
-    'e': 'èéêë',
-    'i': 'ìíîï',
-    'n': 'ñ',
-    'o': 'òóôõö',
-    'u': 'ùúûü',
-    'y': 'ýÿ',
-  };
-  var normalized =
-      text.toLowerCase().replaceAll(RegExp(r'[\u0300-\u036f]'), '');
-  for (final group in accentGroups.entries) {
-    normalized = normalized.replaceAll(RegExp('[${group.value}]'), group.key);
-  }
-  return normalized;
-}
+const _accentGroups = {
+  'a': 'àáâãäå',
+  'c': 'ç',
+  'e': 'èéêë',
+  'i': 'ìíîï',
+  'n': 'ñ',
+  'o': 'òóôõö',
+  'u': 'ùúûü',
+  'y': 'ýÿ',
+};
+final _whitespace = RegExp(r'\s+');
+final _accentMap = {
+  for (final group in _accentGroups.entries)
+    for (final letter in group.value.split('')) letter: group.key,
+};
+final _accents = RegExp('[${_accentMap.keys.join()}\u0300-\u036f]');
+
+String _normalize(String text) => text
+    .toLowerCase()
+    .replaceAllMapped(_accents, (match) => _accentMap[match[0]] ?? '');

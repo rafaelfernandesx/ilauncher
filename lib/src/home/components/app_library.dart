@@ -124,10 +124,8 @@ class AppLibrary extends StatelessWidget {
                                             const EdgeInsets.only(right: 3),
                                         child: FittedBox(
                                           fit: BoxFit.scaleDown,
-                                          child: AppIconTile(
-                                              size: 27,
-                                              icon: app.icon,
-                                              name: app.name),
+                                          child:
+                                              AppIconTile(size: 27, app: app),
                                         ),
                                       ),
                                     ),

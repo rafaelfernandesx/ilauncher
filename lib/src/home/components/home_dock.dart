@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'home_metrics.dart';
 
@@ -22,18 +20,19 @@ class HomeDock extends StatelessWidget {
       padding: const EdgeInsets.symmetric(
         horizontal: HomeMetrics.horizontalPadding,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-          child: Container(
-            color: const Color(0x29FFFFFF),
-            child: Row(
-              children: [
-                for (final child in children) Expanded(child: child),
-              ],
-            ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0x54FFFFFF), Color(0x30FFFFFF)],
           ),
+        ),
+        child: Row(
+          children: [
+            for (final child in children) Expanded(child: child),
+          ],
         ),
       ),
     );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:installed_apps/installed_apps.dart';
@@ -21,6 +23,8 @@ class AppService {
       ValueNotifier<List<AppInfo>>(const <AppInfo>[]);
 
   static Future<void>? _pendingRefresh;
+  static final _queuedIcons = <int, Map<String, Completer<Uint8List?>>>{};
+  static bool _loadingIcons = false;
 
   /// Immutable, name-sorted snapshot of the catalog.
   static List<AppInfo> get allApps => _apps.value;
@@ -30,6 +34,47 @@ class AppService {
 
   /// Loads the catalog once. Kept for the existing startup flow.
   static Future<void> init() => refresh();
+
+  /// Combines icons requested by a frame into small background-channel calls.
+  /// Flutter's image cache keeps decoded icons across pages and app resumes.
+  static Future<Uint8List?> loadIcon(String packageName, int size) {
+    final queue = _queuedIcons.putIfAbsent(size, () => {});
+    final request = queue.putIfAbsent(packageName, Completer<Uint8List?>.new);
+    if (!_loadingIcons) {
+      _loadingIcons = true;
+      Timer.run(() => unawaited(_loadQueuedIcons()));
+    }
+    return request.future;
+  }
+
+  static Future<void> _loadQueuedIcons() async {
+    while (_queuedIcons.isNotEmpty) {
+      final size = _queuedIcons.keys.first;
+      final queue = _queuedIcons[size]!;
+      final batch = queue.entries.take(8).toList();
+      for (final entry in batch) {
+        queue.remove(entry.key);
+      }
+      if (queue.isEmpty) _queuedIcons.remove(size);
+
+      Map<String, Uint8List>? icons;
+      try {
+        icons = await _channel.invokeMapMethod<String, Uint8List>(
+          'getAppIcons',
+          {
+            'packages': [for (final entry in batch) entry.key],
+            'size': size
+          },
+        );
+      } catch (_) {
+        // A missing icon can use the same placeholder as an unsupported app.
+      }
+      for (final entry in batch) {
+        entry.value.complete(icons?[entry.key]);
+      }
+    }
+    _loadingIcons = false;
+  }
 
   /// Re-discovers launchable apps (for example after installing or removing
   /// an app, or when the launcher returns to the foreground).
@@ -138,7 +183,9 @@ class AppService {
           a.name != b.name ||
           a.versionCode != b.versionCode ||
           a.versionName != b.versionName ||
-          a.installedTimestamp != b.installedTimestamp) {
+          a.installedTimestamp != b.installedTimestamp ||
+          a.category != b.category ||
+          a.isSystemApp != b.isSystemApp) {
         return false;
       }
     }
