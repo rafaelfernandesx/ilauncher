@@ -129,7 +129,14 @@ class MainActivity : FlutterActivity() {
             } ?: 0L
 
             val icon = try {
-                renderIcon(applicationInfo.loadIcon(pm))
+                // Some Android skins return a themed, already masked icon from loadIcon().
+                // Start with the launcher activity's own resource so we can apply our shape.
+                val original = runCatching {
+                    val resources = pm.getResourcesForApplication(applicationInfo)
+                    val iconId = activityInfo.iconResource
+                    resources.getDrawableForDensity(iconId, resources.displayMetrics.densityDpi, null)
+                }.getOrNull()
+                renderIcon(original ?: applicationInfo.loadIcon(pm))
             } catch (_: Exception) {
                 null
             }

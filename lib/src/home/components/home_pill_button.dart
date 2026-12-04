@@ -2,22 +2,25 @@ import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
 
-/// Botão "Buscar" no estilo da home do iOS 17.
-class HomeSearchButton extends StatelessWidget {
-  const HomeSearchButton({
+class HomePillButton extends StatelessWidget {
+  const HomePillButton({
     super.key,
     required this.onPressed,
     required this.height,
+    required this.label,
+    required this.icon,
   });
 
   final VoidCallback onPressed;
   final double height;
+  final String label;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Buscar aplicativos',
+      label: label,
       child: CupertinoButton(
         padding: EdgeInsets.zero,
         minimumSize: Size.zero,
@@ -31,18 +34,18 @@ class HomeSearchButton extends StatelessWidget {
               height: height,
               padding: EdgeInsets.symmetric(horizontal: height * 0.48),
               color: const Color(0x4D000000),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    CupertinoIcons.search,
-                    color: Color(0xE6FFFFFF),
+                    icon,
+                    color: const Color(0xE6FFFFFF),
                     size: 14,
                   ),
-                  SizedBox(width: 6),
+                  const SizedBox(width: 6),
                   Text(
-                    'Buscar',
-                    style: TextStyle(
+                    label,
+                    style: const TextStyle(
                       color: Color(0xF2FFFFFF),
                       fontSize: 13,
                       height: 1,

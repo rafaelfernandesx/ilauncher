@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 
 /// Indicador de páginas da grade, no estilo clássico do iOS.
 class HomePageIndicator extends StatelessWidget {
@@ -7,11 +8,13 @@ class HomePageIndicator extends StatelessWidget {
     required this.count,
     required this.current,
     this.onSelected,
+    this.libraryLast = false,
   });
 
   final int count;
   final int current;
   final ValueChanged<int>? onSelected;
+  final bool libraryLast;
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +25,25 @@ class HomePageIndicator extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: List.generate(count, (index) {
           final bool active = index == current;
+          if (libraryLast && index == count - 1) {
+            return Semantics(
+              label: 'Biblioteca de Apps',
+              button: true,
+              selected: active,
+              child: GestureDetector(
+                onTap: () => onSelected?.call(index),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Icon(
+                    CupertinoIcons.square_grid_2x2_fill,
+                    size: 10,
+                    color: Color(active ? 0xF2FFFFFF : 0x88FFFFFF),
+                  ),
+                ),
+              ),
+            );
+          }
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onSelected == null ? null : () => onSelected!(index),

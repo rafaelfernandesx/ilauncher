@@ -1,20 +1,17 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:installed_apps/app_info.dart';
-
-import 'app_menu.dart';
 import 'home_metrics.dart';
 
 /// Dock de vidro fosco, discreto e sem bordas ou brilhos.
 class HomeDock extends StatelessWidget {
   const HomeDock({
     super.key,
-    required this.apps,
+    required this.children,
     required this.iconSize,
   });
 
-  final List<AppInfo> apps;
+  final List<Widget> children;
   final double iconSize;
 
   @override
@@ -33,12 +30,7 @@ class HomeDock extends StatelessWidget {
             color: const Color(0x29FFFFFF),
             child: Row(
               children: [
-                for (final app in apps)
-                  Expanded(
-                    child: Center(
-                      child: AppMenu(app: app, iconSize: iconSize),
-                    ),
-                  ),
+                for (final child in children) Expanded(child: child),
               ],
             ),
           ),

@@ -7,12 +7,14 @@ import 'src/core/services/app_service.dart';
 import 'src/core/services/navigation_service.dart';
 import 'src/core/services/persist_service.dart';
 import 'src/core/settings/settings.dart';
+import 'src/home/home_icon_order.dart';
 import 'src/home/pages/home_page.dart';
 import 'src/settings/settings_routes.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Persist.init();
+  HomeOrderStore.init();
   await Settings.init();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(const MyApp());

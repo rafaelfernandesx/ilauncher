@@ -10,24 +10,24 @@ class AppMenu extends StatelessWidget {
     super.key,
     required this.app,
     required this.iconSize,
+    required this.onTap,
+    this.onLongPress,
     this.showLabel = false,
   });
 
   final AppInfo app;
   final double iconSize;
   final bool showLabel;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     return HomeAppButton(
       semanticLabel: app.name,
       label: showLabel ? app.name : null,
-      onTap: () {
-        InstalledApps.startApp(app.packageName);
-      },
-      onLongPress: () {
-        InstalledApps.openSettings(app.packageName);
-      },
+      onTap: onTap,
+      onLongPress: onLongPress,
       icon: AppIconTile(
         size: iconSize,
         icon: app.icon,
